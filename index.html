@@ -1,0 +1,1149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101116">
+<title>VIP Editor 3.0.0 (Experimental)</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #101116;
+    --panel: #171920;
+    --panel2: #1d2029;
+    --border: #303440;
+    --text: #e4e6ed;
+    --muted: #858b9b;
+    --accent: #65d6c0;
+    --red: #ff7777;
+    --green: #83d6a1;
+    --yellow: #e8c779;
+    --blue: #82aaff;
+    --purple: #c792ea;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 14px;
+}
+button, input { font: inherit; }
+button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 9px 13px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+button:hover { border-color: var(--accent); }
+button.primary {
+    background: var(--accent);
+    color: #101916;
+    border-color: var(--accent);
+    font-weight: bold;
+}
+input {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 12px;
+    border-radius: 5px;
+    outline: none;
+    width: 100%;
+}
+input:focus { border-color: var(--accent); }
+.hidden { display: none !important; }
+
+/* File prompt */
+#promptScreen {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+}
+.prompt-card {
+    width: min(620px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 30px;
+}
+.logo {
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: -2px;
+}
+.logo span { color: var(--accent); }
+.version {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+}
+.prompt-card h2 {
+    font-size: 15px;
+    margin: 30px 0 12px;
+}
+.prompt-help {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+    margin-top: 13px;
+}
+.command-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+.command-row button { white-space: nowrap; }
+#promptMessage {
+    min-height: 20px;
+    margin-top: 12px;
+    color: var(--red);
+    font-size: 12px;
+}
+.file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 12px;
+}
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px;
+    min-width: 0;
+}
+.file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.file-actions { display: flex; gap: 5px; flex-shrink: 0; }
+.file-actions button { padding: 6px 9px; font-size: 11px; }
+.empty-files { color: var(--muted); font-size: 12px; }
+
+/* Editor */
+#editorScreen {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.topbar {
+    height: 43px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 13px;
+    gap: 12px;
+}
+.topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.topbar-title { font-weight: bold; white-space: nowrap; }
+#currentFilename {
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#modifiedIndicator { color: var(--yellow); }
+.topbar button { padding: 5px 9px; font-size: 12px; }
+.workspace {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+#gutter {
+    width: 55px;
+    flex-shrink: 0;
+    background: var(--bg);
+    color: #626979;
+    text-align: right;
+    padding: 12px 10px 12px 0;
+    overflow: hidden;
+    user-select: none;
+    white-space: pre;
+    line-height: 1.55;
+    font-size: 13px;
+}
+.editor-area {
+    flex: 1;
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--bg);
+}
+#highlight, #editor {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 12px 15px;
+    border: 0;
+    font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+    letter-spacing: normal;
+    word-spacing: normal;
+}
+#highlight {
+    pointer-events: none;
+    color: var(--text);
+    overflow: hidden;
+}
+#editor {
+    resize: none;
+    outline: none;
+    background: transparent;
+    color: transparent;
+    caret-color: white;
+    -webkit-text-fill-color: transparent;
+    overflow: auto;
+}
+#editor::selection {
+    background: rgba(101,214,192,.3);
+}
+#highlight .kw { color: #c792ea; }
+#highlight .str { color: #c3e88d; }
+#highlight .num { color: #f78c6c; }
+#highlight .comment { color: #697386; font-style: italic; }
+#highlight .fn { color: #82aaff; }
+#highlight .builtin { color: #ffcb6b; }
+#highlight .operator { color: #89ddff; }
+
+.statusbar {
+    height: 26px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+}
+#statusMessage { color: var(--accent); }
+.shortcuts {
+    padding: 9px 12px;
+    background: #14161c;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 13px;
+}
+kbd {
+    background: var(--panel2);
+    padding: 2px 5px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+}
+
+/* Find bar */
+#findBar {
+    position: absolute;
+    z-index: 5;
+    right: 15px;
+    top: 12px;
+    width: min(380px, calc(100% - 30px));
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 9px;
+    border-radius: 6px;
+    display: flex;
+    gap: 7px;
+    box-shadow: 0 8px 30px #0008;
+}
+#findBar input { padding: 7px; }
+#findBar button { padding: 6px 10px; }
+#findResult {
+    color: var(--muted);
+    font-size: 11px;
+    align-self: center;
+    white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .prompt-card { padding: 20px; }
+    .topbar { padding: 0 7px; }
+    .topbar-left, .topbar-right { gap: 6px; }
+    .topbar button { padding: 5px 6px; }
+    .shortcuts { gap: 8px; }
+    #gutter { width: 43px; padding-right: 7px; }
+    .statusbar { padding: 0 7px; }
+}
+</style>
+</head>
+<body>
+
+<!-- FILE PROMPT -->
+<section id="promptScreen">
+    <div class="prompt-card">
+        <div class="logo">VIP<span>.</span></div>
+        <div class="version">Terminal Text Editor · Web Edition · 3.0.0</div>
+
+        <h2>Open or create a file</h2>
+        <form id="openForm">
+            <input id="filenameInput"
+                   autocomplete="off"
+                   spellcheck="false"
+                   placeholder="Enter filename (e.g. main.py)"
+                   autofocus>
+            <div class="command-row">
+                <button class="primary" type="submit">Open / Create</button>
+            </div>
+        </form>
+
+        <div id="promptMessage" role="status"></div>
+
+        <div class="prompt-help">
+            Enter a filename to open an existing document or create a new one.<br>
+            Enter <kbd>main.py --export</kbd> to download a saved file.<br>
+            You can also use <kbd>--export main.py</kbd>.
+        </div>
+
+        <h2>Saved files in this browser</h2>
+        <div id="fileList" class="file-list"></div>
+
+        <div class="prompt-help">
+            Files are stored locally in this browser using LocalStorage.
+            Clearing browser site data may delete them.
+        </div>
+    </div>
+</section>
+
+<!-- EDITOR -->
+<section id="editorScreen" class="hidden">
+    <header class="topbar">
+        <div class="topbar-left">
+            <span class="topbar-title">VIP</span>
+            <span id="currentFilename"></span>
+            <span id="modifiedIndicator"></span>
+        </div>
+        <div class="topbar-right">
+            <button id="saveButton" title="Save (Ctrl+S)">Save</button>
+            <button id="findButton" title="Find (Ctrl+F)">Find</button>
+            <button id="promptButton" title="Return to file prompt (Ctrl+Q)">Files</button>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <div id="gutter" aria-hidden="true">1</div>
+        <div class="editor-area">
+            <pre id="highlight" aria-hidden="true"></pre>
+            <textarea id="editor"
+                     spellcheck="false"
+                     autocomplete="off"
+                     autocapitalize="off"
+                     wrap="off"
+                     aria-label="VIP text editor"></textarea>
+
+            <div id="findBar" class="hidden">
+                <input id="findInput" placeholder="Find text..." autocomplete="off">
+                <button id="findNext">Next</button>
+                <button id="closeFind">×</button>
+                <span id="findResult"></span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="statusbar">
+        <span id="statusMessage">Ready</span>
+        <span id="position">Ln 1, Col 1</span>
+        <span id="encoding">UTF-8</span>
+    </footer>
+
+    <div class="shortcuts">
+        <span><kbd>Ctrl S</kbd> Save</span>
+        <span><kbd>Ctrl Q</kbd> Files</span>
+        <span><kbd>Ctrl F</kbd> Find</span>
+        <span><kbd>Ctrl Z</kbd> Undo</span>
+        <span><kbd>Ctrl Y</kbd> Redo</span>
+        <span><kbd>Tab</kbd> Insert</span>
+    </div>
+</section>
+
+<script>
+"use strict";
+
+/* =========================================================
+   VIP EDITOR 3.0.0
+   Browser implementation of the VIP terminal editor.
+   Storage: LocalStorage.
+   Export: Browser downloads API (Blob + anchor).
+   ========================================================= */
+
+const VERSION = "3.0.0";
+const STORAGE_KEY = "vip.editor.documents.v3";
+const SETTINGS_KEY = "vip.editor.settings.v3";
+const TAB_SIZE = 4;
+const AUTOSAVE_DELAY = 700;
+const MAX_UNDO = 1000;
+
+const $ = id => document.getElementById(id);
+
+const promptScreen = $("promptScreen");
+const editorScreen = $("editorScreen");
+const filenameInput = $("filenameInput");
+const promptMessage = $("promptMessage");
+const fileList = $("fileList");
+const editor = $("editor");
+const gutter = $("gutter");
+const highlight = $("highlight");
+const statusMessage = $("statusMessage");
+const position = $("position");
+const currentFilename = $("currentFilename");
+const modifiedIndicator = $("modifiedIndicator");
+const findBar = $("findBar");
+const findInput = $("findInput");
+const findResult = $("findResult");
+
+let documents = {};
+let currentFile = null;
+let modified = false;
+let saveTimer = null;
+let lastSavedText = "";
+let undoStack = [];
+let redoStack = [];
+let historyTimer = null;
+let historyBaseline = "";
+let suppressHistory = false;
+
+/* ---------- Storage ---------- */
+
+function loadDocuments() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            documents = {};
+        } else {
+            documents = parsed;
+        }
+    } catch (error) {
+        documents = {};
+        console.error("VIP: Could not load documents:", error);
+    }
+}
+
+function persistDocuments() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(documents));
+        return true;
+    } catch (error) {
+        console.error("VIP: Storage error:", error);
+        setStatus("Storage full or unavailable", true);
+        return false;
+    }
+}
+
+function validFilename(name) {
+    return name.length > 0 &&
+           !/[<>:"/\\|?*\u0000-\u001f]/.test(name) &&
+           name !== "." &&
+           name !== "..";
+}
+
+function normalizeFilename(name) {
+    return name.trim();
+}
+
+function getDocument(name) {
+    return documents[name];
+}
+
+function createDocument(name) {
+    documents[name] = {
+        content: "",
+        created: Date.now(),
+        updated: Date.now()
+    };
+    persistDocuments();
+}
+
+/* ---------- File prompt ---------- */
+
+function showPrompt(message = "") {
+    clearTimeout(saveTimer);
+    promptScreen.classList.remove("hidden");
+    editorScreen.classList.add("hidden");
+    promptMessage.textContent = message;
+    filenameInput.value = "";
+    renderFileList();
+    filenameInput.focus();
+}
+
+function renderFileList() {
+    fileList.replaceChildren();
+
+    const names = Object.keys(documents).sort((a, b) =>
+        a.localeCompare(b)
+    );
+
+    if (!names.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-files";
+        empty.textContent = "No saved files yet. Create your first file above.";
+        fileList.appendChild(empty);
+        return;
+    }
+
+    for (const name of names) {
+        const item = document.createElement("div");
+        item.className = "file-item";
+
+        const label = document.createElement("span");
+        label.className = "file-name";
+        label.textContent = name;
+
+        const actions = document.createElement("div");
+        actions.className = "file-actions";
+
+        const open = document.createElement("button");
+        open.textContent = "Open";
+        open.addEventListener("click", () => openDocument(name));
+
+        const exportButton = document.createElement("button");
+        exportButton.textContent = "Export";
+        exportButton.addEventListener("click", () => exportDocument(name));
+
+        const remove = document.createElement("button");
+        remove.textContent = "Delete";
+        remove.addEventListener("click", () => {
+            if (!confirm(`Permanently delete "${name}" from this browser?`)) {
+                return;
+            }
+            delete documents[name];
+            persistDocuments();
+            renderFileList();
+            promptMessage.textContent = `Deleted ${name}`;
+        });
+
+        actions.append(open, exportButton, remove);
+        item.append(label, actions);
+        fileList.appendChild(item);
+    }
+}
+
+$("openForm").addEventListener("submit", event => {
+    event.preventDefault();
+
+    let input = normalizeFilename(filenameInput.value);
+
+    if (!input) {
+        promptMessage.textContent = "Enter a filename.";
+        return;
+    }
+
+    // Support both "filename --export" and "--export filename".
+    let exportMode = false;
+    let exportName = input;
+
+    if (input.endsWith(" --export")) {
+        exportMode = true;
+        exportName = input.slice(0, -" --export".length).trim();
+    } else if (input.startsWith("--export ")) {
+        exportMode = true;
+        exportName = input.slice("--export ".length).trim();
+    }
+
+    if (exportMode) {
+        if (!exportName) {
+            promptMessage.textContent = "Enter a filename to export.";
+            return;
+        }
+
+        if (!documents[exportName]) {
+            promptMessage.textContent =
+                `File "${exportName}" does not exist in VIP.`;
+            return;
+        }
+
+        exportDocument(exportName);
+        return;
+    }
+
+    if (!validFilename(input)) {
+        promptMessage.textContent = "Invalid filename.";
+        return;
+    }
+
+    if (!documents[input]) {
+        createDocument(input);
+    }
+
+    openDocument(input);
+});
+
+/* ---------- Opening and closing ---------- */
+
+function openDocument(name) {
+    if (!documents[name]) {
+        promptMessage.textContent = "File does not exist.";
+        return;
+    }
+
+    currentFile = name;
+    editor.value = String(documents[name].content ?? "");
+    lastSavedText = editor.value;
+    modified = false;
+
+    undoStack = [];
+    redoStack = [];
+    historyBaseline = editor.value;
+
+    currentFilename.textContent = name;
+    promptScreen.classList.add("hidden");
+    editorScreen.classList.remove("hidden");
+    findBar.classList.add("hidden");
+
+    updateEditor();
+    updateModified();
+    setStatus("Opened " + name);
+    editor.focus();
+}
+
+function returnToPrompt() {
+    if (modified) {
+        const answer = confirm(
+            "There are unsaved changes. Save before returning to the file prompt?"
+        );
+
+        if (answer) {
+            saveDocument();
+        }
+    }
+
+    if (modified) {
+        // A failed save must not silently discard changes.
+        if (editor.value !== lastSavedText) {
+            const discard = confirm(
+                "The document could not be saved. Return to the prompt and discard changes?"
+            );
+            if (!discard) return;
+        }
+    }
+
+    clearTimeout(saveTimer);
+    currentFile = null;
+    showPrompt();
+}
+
+/* ---------- Save and autosave ---------- */
+
+function updateModified() {
+    modified = editor.value !== lastSavedText;
+    modifiedIndicator.textContent = modified ? "●" : "";
+    modifiedIndicator.title = modified ? "Unsaved changes" : "Saved";
+}
+
+function saveDocument() {
+    if (!currentFile) return false;
+
+    const content = editor.value;
+
+    if (!documents[currentFile]) {
+        documents[currentFile] = {
+            content: "",
+            created: Date.now(),
+            updated: Date.now()
+        };
+    }
+
+    const previous = documents[currentFile].content;
+
+    documents[currentFile].content = content;
+    documents[currentFile].updated = Date.now();
+
+    if (!persistDocuments()) {
+        documents[currentFile].content = previous;
+        return false;
+    }
+
+    lastSavedText = content;
+    updateModified();
+    setStatus("Saved locally");
+    return true;
+}
+
+function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        saveDocument();
+    }, AUTOSAVE_DELAY);
+}
+
+function setStatus(message, error = false) {
+    statusMessage.textContent = message;
+    statusMessage.style.color = error ? "var(--red)" : "var(--accent)";
+}
+
+/* ---------- Export ---------- */
+
+function exportDocument(name) {
+    const doc = documents[name];
+
+    if (!doc) {
+        promptMessage.textContent = "File not found.";
+        return;
+    }
+
+    const blob = new Blob(
+        [String(doc.content ?? "")],
+        { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    if (!editorScreen.classList.contains("hidden") &&
+        currentFile === name) {
+        setStatus("Exported " + name);
+    } else {
+        promptMessage.textContent = `Downloaded ${name}.`;
+    }
+}
+
+/* ---------- Undo and redo ---------- */
+
+function pushHistory(value) {
+    if (suppressHistory || value === historyBaseline) return;
+
+    undoStack.push(historyBaseline);
+
+    if (undoStack.length > MAX_UNDO) {
+        undoStack.shift();
+    }
+
+    redoStack = [];
+    historyBaseline = value;
+}
+
+function recordHistory() {
+    clearTimeout(historyTimer);
+    historyTimer = setTimeout(() => {
+        pushHistory(editor.value);
+    }, 300);
+}
+
+function flushHistory() {
+    clearTimeout(historyTimer);
+    pushHistory(editor.value);
+}
+
+function undo() {
+    flushHistory();
+
+    if (!undoStack.length) {
+        setStatus("Nothing to undo", true);
+        return;
+    }
+
+    redoStack.push(editor.value);
+    const previous = undoStack.pop();
+
+    suppressHistory = true;
+    editor.value = previous;
+    historyBaseline = previous;
+    suppressHistory = false;
+
+    onEditorChange(false);
+    setStatus("Undo");
+}
+
+function redo() {
+    flushHistory();
+
+    if (!redoStack.length) {
+        setStatus("Nothing to redo", true);
+        return;
+    }
+
+    undoStack.push(editor.value);
+    const next = redoStack.pop();
+
+    suppressHistory = true;
+    editor.value = next;
+    historyBaseline = next;
+    suppressHistory = false;
+
+    onEditorChange(false);
+    setStatus("Redo");
+}
+
+/* ---------- Syntax highlighting ---------- */
+
+const pythonKeywords = new Set([
+    "False", "None", "True", "and", "as", "assert", "async",
+    "await", "break", "class", "continue", "def", "del",
+    "elif", "else", "except", "finally", "for", "from",
+    "global", "if", "import", "in", "is", "lambda",
+    "nonlocal", "not", "or", "pass", "raise", "return",
+    "try", "while", "with", "yield"
+]);
+
+const pythonBuiltins = new Set([
+    "print", "len", "range", "str", "int", "float", "list",
+    "dict", "set", "tuple", "bool", "type", "open", "input",
+    "enumerate", "zip", "map", "filter", "sum", "min", "max",
+    "abs", "round", "super", "self", "property", "isinstance"
+]);
+
+function escapeHTML(text) {
+    return text.replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[ch]);
+}
+
+function highlightPython(code) {
+    let output = "";
+    let i = 0;
+
+    const operators = /^[+\-*\/%=<>!&|^~@]+/;
+
+    while (i < code.length) {
+        const rest = code.slice(i);
+        let match;
+
+        // Comments
+        if (code[i] === "#") {
+            output += `<span class="comment">${escapeHTML(rest)}</span>`;
+            break;
+        }
+
+        // Strings, including simple prefixed strings
+        if ((match = rest.match(/^(?:[rRuUbBfF]{1,2})?(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/))) {
+            output += `<span class="str">${escapeHTML(match[0])}</span>`;
+            i += match[0].length;
+            continue;
+        }
+
+        // Numbers
+        if ((match = rest.match(/^(?:0[xX][\da-fA-F]+|0[bB][01]+|0[oO][0-7]+|\d+(?:\.\d*)?(?:[eE][+-]?\d+)?j?)/))) {
+            output += `<span class="num">${escapeHTML(match[0])}</span>`;
+            i += match[0].length;
+            continue;
+        }
+
+        // Identifiers and keywords
+        if ((match = rest.match(/^[A-Za-z_]\w*/))) {
+            const word = match[0];
+            let cls = "";
+
+            if (pythonKeywords.has(word)) cls = "kw";
+            else if (pythonBuiltins.has(word)) cls = "builtin";
+            else if (/^\s*\(/.test(rest.slice(word.length))) cls = "fn";
+
+            output += cls
+                ? `<span class="${cls}">${escapeHTML(word)}</span>`
+                : escapeHTML(word);
+
+            i += word.length;
+            continue;
+        }
+
+        // Operators
+        if ((match = rest.match(operators))) {
+            output += `<span class="operator">${escapeHTML(match[0])}</span>`;
+            i += match[0].length;
+            continue;
+        }
+
+        output += escapeHTML(code[i]);
+        i++;
+    }
+
+    return output;
+}
+
+function renderHighlight() {
+    const value = editor.value;
+    const isPython = currentFile && currentFile.toLowerCase().endsWith(".py");
+
+    let result = "";
+
+    if (isPython) {
+        const lines = value.split("\n");
+        result = lines.map(highlightPython).join("\n");
+    } else {
+        result = escapeHTML(value);
+    }
+
+    // The final newline keeps the textarea and highlight layers aligned.
+    highlight.innerHTML = result + "\n";
+}
+
+function renderGutter() {
+    const count = Math.max(1, editor.value.split("\n").length);
+    gutter.textContent = Array.from(
+        { length: count },
+        (_, i) => i + 1
+    ).join("\n");
+}
+
+function updatePosition() {
+    const before = editor.value.slice(0, editor.selectionStart);
+    const lines = before.split("\n");
+
+    const line = lines.length;
+    const column = lines[lines.length - 1].length + 1;
+
+    position.textContent = `Ln ${line}, Col ${column}`;
+}
+
+function updateEditor() {
+    renderGutter();
+    renderHighlight();
+    updatePosition();
+
+    highlight.scrollTop = editor.scrollTop;
+    highlight.scrollLeft = editor.scrollLeft;
+}
+
+/* ---------- Editing ---------- */
+
+function onEditorChange(record = true) {
+    if (record) recordHistory();
+
+    updateModified();
+    updateEditor();
+    scheduleSave();
+}
+
+editor.addEventListener("input", () => {
+    onEditorChange(true);
+});
+
+editor.addEventListener("scroll", () => {
+    highlight.scrollTop = editor.scrollTop;
+    highlight.scrollLeft = editor.scrollLeft;
+    gutter.scrollTop = editor.scrollTop;
+});
+
+editor.addEventListener("click", updatePosition);
+editor.addEventListener("keyup", updatePosition);
+editor.addEventListener("select", updatePosition);
+
+/* Tab inserts four spaces instead of changing focus. */
+editor.addEventListener("keydown", event => {
+    if (event.key === "Tab") {
+        event.preventDefault();
+
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const value = editor.value;
+
+        if (start === end) {
+            editor.setRangeText(
+                " ".repeat(TAB_SIZE),
+                start,
+                end,
+                "end"
+            );
+        } else {
+            const selected = value.slice(start, end);
+            const indented = selected
+                .split("\n")
+                .map(line => " ".repeat(TAB_SIZE) + line)
+                .join("\n");
+
+            editor.setRangeText(indented, start, end, "select");
+        }
+
+        onEditorChange(true);
+        return;
+    }
+
+    // Enter carries indentation forward.
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const before = editor.value.slice(0, start);
+        const line = before.split("\n").pop();
+        const indent = (line.match(/^[ \t]*/) || [""])[0];
+
+        editor.setRangeText(
+            "\n" + indent,
+            start,
+            end,
+            "end"
+        );
+
+        onEditorChange(true);
+    }
+});
+
+/* ---------- Find ---------- */
+
+function openFind() {
+    findBar.classList.remove("hidden");
+    findInput.value = "";
+    findResult.textContent = "";
+    findInput.focus();
+}
+
+function closeFind() {
+    findBar.classList.add("hidden");
+    editor.focus();
+}
+
+function findNext() {
+    const query = findInput.value;
+
+    if (!query) {
+        findResult.textContent = "";
+        return;
+    }
+
+    const text = editor.value;
+    const start = editor.selectionEnd;
+    let index = text.toLocaleLowerCase().indexOf(
+        query.toLocaleLowerCase(),
+        start
+    );
+
+    if (index === -1 && start > 0) {
+        index = text.toLocaleLowerCase().indexOf(
+            query.toLocaleLowerCase(),
+            0
+        );
+    }
+
+    if (index === -1) {
+        findResult.textContent = "Not found";
+        return;
+    }
+
+    editor.focus();
+    editor.setSelectionRange(index, index + query.length);
+    findResult.textContent = "Found";
+    updatePosition();
+}
+
+$("findButton").addEventListener("click", openFind);
+$("closeFind").addEventListener("click", closeFind);
+$("findNext").addEventListener("click", findNext);
+findInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        findNext();
+    }
+    if (event.key === "Escape") closeFind();
+});
+
+/* ---------- Buttons ---------- */
+
+$("saveButton").addEventListener("click", saveDocument);
+$("promptButton").addEventListener("click", returnToPrompt);
+
+/* ---------- Keyboard shortcuts ---------- */
+
+document.addEventListener("keydown", event => {
+    if (editorScreen.classList.contains("hidden")) return;
+
+    const key = event.key.toLowerCase();
+    const mod = event.ctrlKey || event.metaKey;
+
+    if (mod && key === "s") {
+        event.preventDefault();
+        saveDocument();
+    } else if (mod && key === "q") {
+        event.preventDefault();
+        returnToPrompt();
+    } else if (mod && key === "f") {
+        event.preventDefault();
+        openFind();
+    } else if (mod && key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        undo();
+    } else if (
+        (mod && key === "y") ||
+        (mod && key === "z" && event.shiftKey)
+    ) {
+        event.preventDefault();
+        redo();
+    }
+});
+
+/* ---------- Startup ---------- */
+
+function start() {
+    loadDocuments();
+    renderFileList();
+    filenameInput.focus();
+
+    // Warn before navigating away if there are unsaved changes.
+    window.addEventListener("beforeunload", event => {
+        if (modified) {
+            event.preventDefault();
+            event.returnValue = "";
+        }
+    });
+
+    // Keep multiple browser tabs from silently overwriting each other.
+    window.addEventListener("storage", event => {
+        if (event.key === STORAGE_KEY) {
+            loadDocuments();
+
+            if (currentFile && documents[currentFile]) {
+                const external = String(documents[currentFile].content ?? "");
+
+                if (external !== lastSavedText && modified) {
+                    setStatus("Another tab changed this file", true);
+                } else if (!modified && external !== editor.value) {
+                    editor.value = external;
+                    lastSavedText = external;
+                    historyBaseline = external;
+                    updateEditor();
+                    updateModified();
+                    setStatus("Updated from another tab");
+                }
+            }
+        }
+    });
+}
+
+start();
+</script>
+</body>
+</html>
